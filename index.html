@@ -41,6 +41,20 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
  <div class="headrow"><div><div class="brand">PRINT<span>PREIS</span></div><div class="tag">SMART 3D PRINT COST CALCULATOR</div></div><span class="beta">BETA 1.0</span></div>
  <p style="margin:15px 0 0;color:#c5cdd4">Kalkulieren. Planen. Verkaufen.</p>
 </header>
+<section class="panel no-print" id="auth-panel">
+ <h2>PRINTPREIS Konto</h2>
+ <p class="note" id="auth-status">Melde dich an oder erstelle kostenlos dein Konto. Deine bisherigen lokalen Daten bleiben vorerst auf diesem Gerät.</p>
+ <div class="grid">
+  <label>E-Mail-Adresse<input id="auth-email" type="email" autocomplete="email" placeholder="name@beispiel.de"></label>
+  <label>Passwort<input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="Mindestens 6 Zeichen"></label>
+ </div>
+ <div class="actions" style="margin-top:12px">
+  <button class="btn primary" id="auth-signup">Konto erstellen</button>
+  <button class="btn" id="auth-login">Anmelden</button>
+  <button class="btn danger hidden" id="auth-logout">Abmelden</button>
+ </div>
+ <p class="note" id="auth-message" aria-live="polite"></p>
+</section>
 <nav class="no-print" aria-label="Navigation">
  <button class="tab active" data-view="calc">Kalkulator</button><button class="tab" data-view="materials">Material</button><button class="tab" data-view="orders">Aufträge</button>
 </nav>
@@ -128,4 +142,59 @@ renderMaterialOptions();renderOrders();calc();
 <script>
 if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
+
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const SUPABASE_URL = "https://rilpycrzcwztbicimqkr.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_xOw0jjxzR7ySg7-0QhfSxw_sSTeXgAB";
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $auth = id => document.getElementById(id);
+const email = () => $auth("auth-email").value.trim();
+const password = () => $auth("auth-password").value;
+const message = (text, good=false) => {
+  $auth("auth-message").textContent = text;
+  $auth("auth-message").className = good ? "note good" : "note bad";
+};
+function showSession(session) {
+  const loggedIn = !!session?.user;
+  $auth("auth-status").textContent = loggedIn
+    ? "Angemeldet als " + session.user.email + ". Die Cloud-Synchronisierung deiner Aufträge und Materialien wird als nächster Schritt eingerichtet."
+    : "Melde dich an oder erstelle kostenlos dein Konto. Deine bisherigen lokalen Daten bleiben vorerst auf diesem Gerät.";
+  $auth("auth-signup").classList.toggle("hidden", loggedIn);
+  $auth("auth-login").classList.toggle("hidden", loggedIn);
+  $auth("auth-logout").classList.toggle("hidden", !loggedIn);
+}
+async function refreshSession() {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) message(error.message);
+  showSession(data?.session);
+}
+$auth("auth-signup").addEventListener("click", async () => {
+  if (!email() || password().length < 6) return message("Bitte E-Mail und ein Passwort mit mindestens 6 Zeichen eingeben.");
+  const { data, error } = await supabase.auth.signUp({ email: email(), password: password() });
+  if (error) return message(error.message);
+  if (data.session) {
+    message("Konto erstellt und angemeldet.", true);
+    showSession(data.session);
+  } else {
+    message("Registrierung gestartet. Bitte bestätige deine E-Mail über den Link in deinem Postfach.", true);
+  }
+});
+$auth("auth-login").addEventListener("click", async () => {
+  if (!email() || !password()) return message("Bitte E-Mail und Passwort eingeben.");
+  const { data, error } = await supabase.auth.signInWithPassword({ email: email(), password: password() });
+  if (error) return message(error.message);
+  message("Du bist erfolgreich angemeldet.", true);
+  showSession(data.session);
+});
+$auth("auth-logout").addEventListener("click", async () => {
+  const { error } = await supabase.auth.signOut();
+  if (error) return message(error.message);
+  message("Du wurdest abgemeldet.", true);
+  showSession(null);
+});
+supabase.auth.onAuthStateChange((_event, session) => showSession(session));
+refreshSession();
+</script>
+
 </body></html>
