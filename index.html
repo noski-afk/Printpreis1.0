@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#20262d">
+<meta name="description" content="PRINTPREIS – 3D-Druck-Kalkulator für Material, Strom, Arbeitszeit und Verkaufspreise.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>PRINTPREIS – 3D Print Calculator</title>
+<style>
+:root{color-scheme:dark;--bg:#151a20;--panel:#202830;--panel2:#28323c;--line:#394550;--text:#f4f6f8;--muted:#aab5bf;--accent:#e58a45;--green:#73c69a;--red:#f18a83}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer}.shell{max-width:760px;margin:auto;padding:16px 14px 36px}
+header{background:linear-gradient(135deg,#252e37,#171d23);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:15px}
+.brand{font-size:25px;font-weight:900;letter-spacing:2px}.brand span{color:var(--accent)}.tag{color:var(--muted);font-size:11px;letter-spacing:1.5px}
+.headrow{display:flex;justify-content:space-between;align-items:center;gap:12px}.beta{font-size:11px;background:#294436;color:#a6e2bc;padding:5px 9px;border-radius:20px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.tab,.btn{border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--text);padding:11px 12px;font-weight:650}
+.tab.active{border-color:var(--accent);background:#493323}.btn.primary{background:var(--accent);border-color:var(--accent);color:#171717}.btn.danger{color:#ffb1aa}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:16px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 13px}h3{font-size:14px;margin:0 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+label{display:block;color:var(--muted);font-size:12px}
+input,select{display:block;width:100%;margin-top:5px;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel2);color:var(--text);min-width:0}
+.result{background:#242d35;border:1px solid #46525d;border-radius:15px;padding:18px;margin:12px 0}
+.result .kicker{color:#c1cbd3;font-size:11px;letter-spacing:1px}.price{font-size:34px;font-weight:850;margin:3px 0 12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid #46525d;padding-top:12px}.stats small{display:block;color:#b8c2ca}.stats strong{font-size:17px}
+.rows{display:grid;gap:9px}.line{display:flex;justify-content:space-between;gap:12px}.line span{color:var(--muted)}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions .btn{flex:1}
+.hidden{display:none!important}.item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);margin-bottom:8px}.item small{display:block;color:var(--muted)}
+.note{font-size:12px;color:var(--muted)}.good{color:var(--green)}.bad{color:var(--red)}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:18px 0}
+@media(max-width:430px){.shell{padding:10px}.grid{gap:9px}.panel{padding:13px}.price{font-size:30px}.tab{padding:10px 5px;font-size:13px}}
+@media print{body{background:white;color:black}.shell{max-width:none}.no-print,nav,footer{display:none!important}.panel,.result{break-inside:avoid;background:white;color:black;border:1px solid #aaa}.result .kicker,.stats small,.line span,.note,label{color:#444}input,select{border:0;background:white;color:black;padding:2px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+ <div class="headrow"><div><div class="brand">PRINT<span>PREIS</span></div><div class="tag">SMART 3D PRINT COST CALCULATOR</div></div><span class="beta">BETA 1.0</span></div>
+ <p style="margin:15px 0 0;color:#c5cdd4">Kalkulieren. Planen. Verkaufen.</p>
+</header>
+<nav class="no-print" aria-label="Navigation">
+ <button class="tab active" data-view="calc">Kalkulator</button><button class="tab" data-view="materials">Material</button><button class="tab" data-view="orders">Aufträge</button>
+</nav>
+<main>
+<section id="view-calc">
+ <div class="panel">
+  <h2>Neuen Druck kalkulieren</h2>
+  <div class="grid">
+   <label>Projektname<input id="project" value="Mein 3D-Druckteil" maxlength="80"></label>
+   <label>Währung<select id="currency"><option value="EUR">EUR (€)</option><option value="USD">USD ($)</option><option value="GBP">GBP (£)</option><option value="CHF">CHF</option></select></label>
+   <label>Material<select id="material"></select></label>
+   <label>Materialverbrauch (g)<input id="grams" type="number" min="0" step="0.1" value="80"></label>
+   <label>Druckzeit (Stunden)<input id="hours" type="number" min="0" step="0.1" value="3"></label>
+   <label>Arbeitszeit (Minuten)<input id="minutes" type="number" min="0" step="1" value="10"></label>
+   <label>Stundenlohn<input id="wage" type="number" min="0" step="0.5" value="20"></label>
+   <label>Druckerleistung (kW)<input id="power" type="number" min="0" step="0.01" value="0.12"></label>
+   <label>Strompreis / kWh<input id="electricity" type="number" min="0" step="0.01" value="0.35"></label>
+   <label>Maschinenkosten / Std.<input id="machine" type="number" min="0" step="0.05" value="0.25"></label>
+   <label>Verpackung<input id="pack" type="number" min="0" step="0.05" value="0.50"></label>
+   <label>Ausschussreserve (%)<input id="waste" type="number" min="0" max="500" value="5"></label>
+   <label>Gewinnaufschlag (%)<input id="margin" type="number" min="0" max="10000" value="40"></label>
+  </div>
+ </div>
+ <div class="result">
+  <div class="kicker">EMPFOHLENER VERKAUFSPREIS</div><div class="price" id="total">–</div>
+  <div class="stats"><div><small>Selbstkosten</small><strong id="cost">–</strong></div><div><small>Gewinnaufschlag</small><strong id="profit">–</strong></div></div>
+ </div>
+ <div class="panel"><h3>Kostenübersicht</h3><div class="rows" id="breakdown"></div></div>
+ <div class="actions no-print"><button class="btn primary" id="save">Auftrag speichern</button><button class="btn" id="reset">Zurücksetzen</button><button class="btn" id="print">Drucken / PDF</button></div>
+ <p class="note">Hinweis: Kalkulationshilfe, keine Steuer- oder Rechtsberatung. Umsatzsteuer, Versand, Plattformgebühren, Gemeinkosten und individuelle Risiken gegebenenfalls ergänzen.</p>
+</section>
+<section id="view-materials" class="hidden">
+ <div class="panel"><h2>Filament verwalten</h2><div class="grid">
+  <label>Materialname<input id="newName" placeholder="z. B. PLA Matt"></label>
+  <label>Preis pro kg<input id="newPrice" type="number" min="0.01" step="0.01" value="25"></label>
+ </div><button class="btn primary" id="addMaterial" style="width:100%;margin-top:12px">Material hinzufügen</button></div>
+ <div id="materialList"></div>
+</section>
+<section id="view-orders" class="hidden">
+ <div class="panel"><div class="headrow"><h2 style="margin:0">Gespeicherte Aufträge</h2><span class="note" id="orderCount">0 Aufträge</span></div></div>
+ <div id="orderList"></div><button class="btn no-print" id="export" style="width:100%">Aufträge als CSV exportieren</button>
+ <p class="note">Daten werden lokal in diesem Browser gespeichert. Sie werden nicht automatisch zwischen Geräten synchronisiert.</p>
+</section>
+</main>
+<footer>PRINTPREIS · VERSION 1.0 · MADE FOR MAKERS</footer>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const defaults=[{name:"PLA",price:25},{name:"PETG",price:28},{name:"ABS",price:24},{name:"TPU",price:32}];
+let materials=load("pp_materials",defaults),orders=load("pp_orders",[]),last=null;
+function load(k,f){try{let v=JSON.parse(localStorage.getItem(k));return v??f}catch{return f}}
+function persist(){localStorage.setItem("pp_materials",JSON.stringify(materials));localStorage.setItem("pp_orders",JSON.stringify(orders))}
+function n(id){let v=Number($(id).value);return Number.isFinite(v)&&v>=0?v:0}
+function fmt(v){return new Intl.NumberFormat(undefined,{style:"currency",currency:$("currency").value}).format(v)}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function renderMaterialOptions(){let old=$("material").value;$("material").innerHTML=materials.map((m,i)=>`<option value="${i}">${esc(m.name)} · ${fmt(m.price)}/kg</option>`).join("");if(old<materials.length)$("material").value=old;renderMaterials();calc()}
+function calc(){
+ let m=materials[Number($("material").value)]||materials[0];if(!m)return;
+ let grams=n("grams"),hours=n("hours"),minutes=n("minutes"),mat=grams*m.price/1000,energy=hours*n("power")*n("electricity"),labor=minutes/60*n("wage"),wear=hours*n("machine"),pack=n("pack"),base=mat+energy+labor+wear+pack,reserve=base*n("waste")/100,cost=base+reserve,profit=cost*n("margin")/100,total=cost+profit;
+ last={name:$("project").value.trim(),material:m.name,grams,hours,minutes,mat,energy,labor,wear,pack,reserve,cost,profit,total,currency:$("currency").value};
+ $("total").textContent=fmt(total);$("cost").textContent=fmt(cost);$("profit").textContent=fmt(profit);
+ let rows=[["Material",mat],["Strom",energy],["Arbeitszeit",labor],["Maschinenkosten",wear],["Verpackung",pack],["Ausschussreserve",reserve],["Selbstkosten",cost]];
+ $("breakdown").innerHTML=rows.map(([k,v],i)=>`<div class="line" ${i===6?'style="border-top:1px solid var(--line);padding-top:9px"':""}><span>${k}</span><b>${fmt(v)}</b></div>`).join("");
+}
+function renderMaterials(){
+ $("materialList").innerHTML=materials.map((m,i)=>`<div class="item"><div><b>${esc(m.name)}</b><small>${fmt(m.price)} / kg</small></div><button class="btn danger" data-remove="${i}">Entfernen</button></div>`).join("");
+ document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>{if(materials.length<2){alert("Mindestens ein Material muss vorhanden sein.");return}materials.splice(+b.dataset.remove,1);persist();renderMaterialOptions()});
+}
+function renderOrders(){
+ $("orderCount").textContent=orders.length+" Aufträge";
+ $("orderList").innerHTML=orders.length?orders.map(o=>`<div class="item"><div style="min-width:0"><b>${esc(o.name)}</b><small>${esc(o.material)} · ${o.grams} g · ${o.hours} h</small></div><div style="text-align:right;white-space:nowrap"><b>${new Intl.NumberFormat(undefined,{style:"currency",currency:o.currency}).format(o.total)}</b><br><button class="btn danger" data-delete="${o.id}" style="padding:5px 8px;margin-top:5px">Löschen</button></div></div>`).join(""):'<div class="panel note">Noch keine Aufträge gespeichert.</div>';
+ document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{orders=orders.filter(o=>o.id!==b.dataset.delete);persist();renderOrders()});
+}
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));["calc","materials","orders"].forEach(v=>$("view-"+v).classList.toggle("hidden",v!==b.dataset.view))});
+["project","currency","material","grams","hours","minutes","wage","power","electricity","machine","pack","waste","margin"].forEach(id=>$(id).addEventListener("input",calc));
+$("save").onclick=()=>{calc();if(!last.name){alert("Bitte Projektnamen eingeben.");return}orders.unshift({...last,id:Date.now().toString()});persist();renderOrders();alert("Auftrag wurde auf diesem Gerät gespeichert.")};
+$("reset").onclick=()=>{Object.entries({project:"Mein 3D-Druckteil",grams:80,hours:3,minutes:10,wage:20,power:.12,electricity:.35,machine:.25,pack:.5,waste:5,margin:40}).forEach(([k,v])=>$(k).value=v);calc()};
+$("print").onclick=()=>window.print();
+$("addMaterial").onclick=()=>{let name=$("newName").value.trim(),price=Number($("newPrice").value);if(!name||!Number.isFinite(price)||price<=0){alert("Bitte Materialname und gültigen Preis eingeben.");return}materials.push({name,price});persist();$("newName").value="";renderMaterialOptions();$("material").value=materials.length-1;calc()};
+$("export").onclick=()=>{if(!orders.length){alert("Keine Aufträge vorhanden.");return}let rows=[["Projekt","Material","Gramm","Druckzeit","Selbstkosten","Verkaufspreis","Währung"],...orders.map(o=>[o.name,o.material,o.grams,o.hours,o.cost.toFixed(2),o.total.toFixed(2),o.currency])];let csv="\ufeff"+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(";")).join("\r\n");let a=document.createElement("a"),u=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));a.href=u;a.download="printpreis-auftraege.csv";a.click();URL.revokeObjectURL(u)};
+renderMaterialOptions();renderOrders();calc();
+})();
+</script>
+<script>
+if("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script>
+</body></html>
